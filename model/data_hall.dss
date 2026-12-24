@@ -1,0 +1,41 @@
+! Dual-path 10 MW data hall: two independent source-transformer paths, no A/B tie.
+! All ratings are study assumptions (see cases.toml). Python overrides the values marked [run].
+!
+!   Vsource.source ── HVA 34.5 kV ──[T1 12.5 MVA]── BUSA 13.8 kV ─┬─ Load.A1  (Block 1)
+!                                                                 └─ Load.A2  (Block 2)
+!   Vsource.utilb  ── HVB 34.5 kV ──[T2 12.5 MVA]── BUSB 13.8 kV ─┬─ Load.B1  (Block 1)
+!                                                                 └─ Load.B2  (Block 2)
+!
+! The UPSs and PDUs are not circuit elements. Python applies them as availability flags and
+! capacity limits, and downstream losses are ignored.
+
+Clear
+Set DefaultBaseFrequency=60
+
+! ---- Utilities: 1.0 pu open-circuit Thevenin sources, 1,000 MVA, X/R = 10.
+! |Z| = 34.5^2 / 1000 = 1.190 ohm. Zero sequence equals positive; the study is balanced.
+New Circuit.data_hall  basekv=34.5  pu=1.0  angle=0  phases=3  bus1=hva
+~ MVAsc3=1000  MVAsc1=1000  x1r1=10  x0r0=10
+New Vsource.utilb      basekv=34.5  pu=1.0  angle=0  phases=3  bus1=hvb
+~ MVAsc3=1000  MVAsc1=1000  x1r1=10  x0r0=10
+
+! ---- Transformers: |Z| = 8 %, R = 0.5 % (total), X = sqrt(8^2 - 0.5^2) = 7.98436 %, fixed taps.
+! No-load losses and magnetizing current neglected.
+New Transformer.T1  phases=3  windings=2  buses=[hva busa]  conns=[wye wye]
+~ kVs=[34.5 13.8]  kVAs=[12500 12500]  XHL=7.98436  %LoadLoss=0.5
+~ %NoLoadLoss=0  %imag=0  taps=[1.0 1.0]
+New Transformer.T2  phases=3  windings=2  buses=[hvb busb]  conns=[wye wye]
+~ kVs=[34.5 13.8]  kVAs=[12500 12500]  XHL=7.98436  %LoadLoss=0.5
+~ %NoLoadLoss=0  %imag=0  taps=[1.0 1.0]
+
+! ---- PDU loads referred to 13.8 kV: constant P and Q (model=1), 0.98 lagging.
+! Outside [Vminpu, Vmaxpu] OpenDSS switches a model-1 load to constant impedance, so Python
+! compares delivered with scheduled MW after every solve.
+New Load.A1  phases=3  bus1=busa  conn=wye  kV=13.8  model=1  kW=2500  PF=0.98  Vminpu=0.90  Vmaxpu=1.10  ! [run] kW
+New Load.A2  phases=3  bus1=busa  conn=wye  kV=13.8  model=1  kW=2500  PF=0.98  Vminpu=0.90  Vmaxpu=1.10  ! [run] kW
+New Load.B1  phases=3  bus1=busb  conn=wye  kV=13.8  model=1  kW=2500  PF=0.98  Vminpu=0.90  Vmaxpu=1.10  ! [run] kW
+New Load.B2  phases=3  bus1=busb  conn=wye  kV=13.8  model=1  kW=2500  PF=0.98  Vminpu=0.90  Vmaxpu=1.10  ! [run] kW
+
+Set VoltageBases=[34.5 13.8]
+CalcVoltageBases
+Set Mode=Snapshot  ControlMode=Off  MaxIterations=50  Tolerance=1e-9

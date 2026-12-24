@@ -1,0 +1,60 @@
+# Study configuration. All ratings and limits are study assumptions (outline/ brief, sections 1-4).
+# Source and transformer impedances live in model/data_hall.dss.
+
+target_mw = 10.0
+pf = 0.98                       # lagging, constant P and Q
+
+[ratings]
+transformer_mva = 12.5          # T1, T2; judged at the 34.5 kV terminal, so losses count
+ups_mw = 12.0                   # UPS A, UPS B
+pdu_mva = { A1 = 5.5, A2 = 5.5, B1 = 4.5, B2 = 5.5 }
+b1_upgrade_mva = 5.5
+
+[limits]
+vmin_pu = 0.95                  # energized 13.8 kV buses
+vmax_pu = 1.05
+loading_tol_pct = 0.001         # solver tolerance, so a run at exactly 100 % passes
+served_tol_mw = 0.001           # delivered vs scheduled
+
+[sweep]                         # equal block loading
+start_mw = 5.0
+stop_mw = 15.0
+step_mw = 0.1
+
+# Extra runs. Each named limit is run at the limit and 0.01 MW above it.
+[[verify]]
+name = "equal split, existing B1"
+b1 = "existing"
+at = [4.41, 4.41]
+above = [4.415, 4.415]
+
+[[verify]]
+name = "equal split, upgraded B1"
+b1 = "upgraded"
+at = [5.39, 5.39]
+above = [5.395, 5.395]
+
+[[verify]]
+name = "reassigned load"
+b1 = "existing"
+at = [4.41, 5.39]
+above = [4.41, 5.40]
+
+[[verify]]
+name = "reassigned load, Block 2 capped at 5 MW"
+b1 = "existing"
+at = [4.41, 5.00]
+above = [4.42, 5.00]
+
+[cases]                         # one unavailable component each; "" is the intact system
+C00 = ""
+C01 = "Utility A"
+C02 = "Utility B"
+C03 = "T1"
+C04 = "T2"
+C05 = "UPS A"
+C06 = "UPS B"
+C07 = "A1"
+C08 = "A2"
+C09 = "B1"
+C10 = "B2"
