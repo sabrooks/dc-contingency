@@ -1,5 +1,7 @@
 # N-1 contingency study of a 10 MW data hall
 
+<img src="figures/One-page%20contingency.png" alt="One-page summary: replacing one undersized PDU, B1, lets a data hall carry its full 10 MW after any single outage" width="816">
+
 Can a dual-path data hall serve all 10 MW after any single outage? Not with its undersized PDU, B1:
 the limit is 8.82 MW. Replacing B1 with a 5.5 MVA unit raises it to 10.78 MW.
 
